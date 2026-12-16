@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><title>动态知识画像</title>
+<style>body{max-width:960px;margin:40px auto;font:16px/1.7 'Microsoft YaHei',sans-serif;color:#15354b;background:#f6f9fb}main{padding:30px;background:white}select,button{font:inherit;padding:5px}input{width:58%}td,th{padding:7px;text-align:left;border-bottom:1px solid #eee}table{width:100%;border-collapse:collapse}progress{accent-color:#138579;width:180px}small{color:#526478}#event{padding:14px;background:#e5f6f2}h1{margin:0}</style>
+<main><small>ASSISTments · 独立首答试跑 · 合成数据演示</small><h1>每做一道题，哪些知识点发生变化？</h1>
+<p>学生 <select id="student"></select>　<button id="prev">上一步</button> <input type=range min=1 id="step"> <button id="next">下一步</button></p>
+<p id="event"></p><small>仅展示已有记录的知识点。分数为平滑后的历史正确率，条形长度代表当前估计。浅绿色标出刚更新的知识点。</small>
+<table><thead><tr><th>知识点</th><th>作答数</th><th>当前估计</th><th>本次变化</th></tr></thead><tbody id="body"></tbody></table>
+<h3>当前知识点的作答轨迹</h3><p id="trace"></p><small>每位学生从示例知识点先验开始，先预测再更新。仅显示保留的原题记录，提示和支架小题未进入此版。分数不能直接解释为教学效果。</small></main>
+<script>const data={"A":[["area",1,1,0,0.5,0.5833333333333334],["probability",2,0,0,0.6,0.5],["multiplication",3,1,0,0.4,0.5],["area",4,0,1,0.5833333333333334,0.5],["probability",5,0,1,0.5,0.42857142857142855],["multiplication",6,1,1,0.5,0.5714285714285714],["area",7,1,2,0.5,0.5625],["probability",8,1,2,0.42857142857142855,0.5],["multiplication",9,1,2,0.5714285714285714,0.625]],"B":[["area",1,0,0,0.5,0.4166666666666667],["probability",2,1,0,0.6,0.6666666666666666],["multiplication",3,0,0,0.4,0.3333333333333333],["area",4,1,1,0.4166666666666667,0.5],["probability",5,1,1,0.6666666666666666,0.7142857142857143],["multiplication",6,0,1,0.3333333333333333,0.2857142857142857],["area",7,0,2,0.5,0.4375],["probability",8,0,2,0.7142857142857143,0.625],["multiplication",9,1,2,0.2857142857142857,0.375]]};
+const el=id=>document.getElementById(id),sel=el('student'),step=el('step');
+const label=k=>({area:'面积',probability:'概率','equation-solving':'解方程',multiplication:'乘法','square-root':'平方根','point-plotting':'描点','pattern-finding':'找规律','pythagorean-theorem':'勾股定理'}[k]||k);
+sel.innerHTML=Object.keys(data).map(s=>'<option>'+s+'</option>').join('');sel.value='A';
+function render(){
+const rows=data[sel.value].slice(0,+step.value),[k,id,y,n,b,a]=rows.at(-1);
+el('event').textContent='第 '+step.value+' / '+step.max+' 次　题目 '+id+'　'+label(k)+'　'+(y?'答对':'答错')+'　'+b.toFixed(3)+' → '+a.toFixed(3);
+const last=new Map(rows.map(r=>[r[0],r]));
+el('body').innerHTML=[...last.values()].sort((x,z)=>z[5]-x[5]).map(([l,i,v,m,p,q])=>'<tr style="background:'+(k===l?'#e5f6f2':'white')+'"><td>'+label(l)+'</td><td>'+(m+1)+'</td><td><progress max="1" value="'+q+'"></progress> '+q.toFixed(3)+'</td><td>'+(k===l?((q>p?'+':'')+(q-p).toFixed(3)):'—')+'</td></tr>').join('');
+el('trace').textContent=rows.filter(r=>r[0]===k).map(r=>(r[2]?'✓ ':'× ')+r[5].toFixed(3)).join(' → ')}
+function reset(){step.max=data[sel.value].length;step.value=step.max;render()}
+sel.onchange=reset;step.oninput=render;el('prev').onclick=()=>{step.stepDown();render()};el('next').onclick=()=>{step.stepUp();render()};reset()
+</script>
